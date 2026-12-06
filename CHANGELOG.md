@@ -6,15 +6,6 @@ All notable changes to MarkFlowX are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-- A cancel could still be lost right after a retry. `cancel` checked the running job's
-  token before cancelling the queued job, so a stale token from the previous run, or a
-  job that started between the two steps, let the export run anyway. It now cancels
-  the queued job first and then signals the token. The same change applies to *Cancel all*.
-  Found by CI on Linux.
-- The macOS FFmpeg fetch script used a download source that no longer exists (HTTP 410).
-  It now uses Martin Riedl's static builds.
-
 ## [0.1.0] - 2026-12-06
 
 First MVP.
@@ -62,6 +53,13 @@ First MVP.
   - FFmpeg fetch scripts and a CI workflow for Windows, macOS and Linux.
 
 ### Fixed during MVP verification
+- A cancel could still be lost right after a retry. `cancel` checked the running job's
+  token before cancelling the queued job, so a stale token from the previous run, or a
+  job that started between the two steps, let the export run anyway. It now cancels
+  the queued job first and then signals the token. The same change applies to *Cancel all*.
+  Found by CI on Linux.
+- The macOS FFmpeg fetch script used a download source that no longer exists (HTTP 410).
+  It now uses Martin Riedl's static builds.
 - A cancel issued while the scheduler was starting a job could be ignored and the
   job would run anyway. Moving a job to *running* is now conditional on it still
   being queued.
