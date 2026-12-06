@@ -71,12 +71,12 @@ jobs:
         with:
           name: markflowx-${{ runner.os }}
           path: |
-            src-tauri/target/release/bundle/**/*.msi
-            src-tauri/target/release/bundle/**/*.exe
-            src-tauri/target/release/bundle/**/*.dmg
-            src-tauri/target/release/bundle/**/*.deb
-            src-tauri/target/release/bundle/**/*.rpm
-            src-tauri/target/release/bundle/**/*.AppImage
+            src-tauri/target/release/bundle/**/MarkFlowX*.msi
+            src-tauri/target/release/bundle/**/MarkFlowX*.exe
+            src-tauri/target/release/bundle/**/MarkFlowX*.dmg
+            src-tauri/target/release/bundle/**/MarkFlowX*.deb
+            src-tauri/target/release/bundle/**/MarkFlowX*.rpm
+            src-tauri/target/release/bundle/**/MarkFlowX*.AppImage
           if-no-files-found: error
 
   # On a version tag (v*), publish a GitHub release with every platform's installers.
@@ -101,7 +101,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          mapfile -t files < <(find dist-installers -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \))
+          mapfile -t files < <(find dist-installers -type f -name 'MarkFlowX*' \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \))
           printf 'Attaching:\n'; printf '  %s\n' "${files[@]}"
           [ "${#files[@]}" -gt 0 ] || { echo "No installers found" >&2; exit 1; }
           notes=(--generate-notes)
