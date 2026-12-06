@@ -273,6 +273,7 @@ async fn cancels_running_job_and_cleans_up() {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     tokio::time::sleep(Duration::from_millis(500)).await;
+    eprintln!("phase: cancel while running");
     h.queue.cancel(&id).await.unwrap();
     let job = h.wait(&id, Duration::from_secs(20)).await;
     assert_eq!(job.status, JobStatus::Cancelled);
@@ -281,6 +282,7 @@ async fn cancels_running_job_and_cleans_up() {
     assert!(!paths::partial_path_for(&out).exists(), "partial file must be removed");
 
     // Cancelled jobs can be retried.
+    eprintln!("phase: retry then cancel");
     h.queue.retry(&id).await.unwrap();
     assert_eq!(jobs::get(&h.db, &id).await.unwrap().status.is_finished(), false);
     h.queue.cancel(&id).await.unwrap();

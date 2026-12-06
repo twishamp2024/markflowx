@@ -313,11 +313,11 @@ pub async fn recover_interrupted(db: &Db) -> AppResult<Vec<Job>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::database::connect_memory;
 
-    fn job(id: &str) -> Job {
+    pub(crate) fn job(id: &str) -> Job {
         Job {
             id: id.into(),
             batch_id: "b".into(),

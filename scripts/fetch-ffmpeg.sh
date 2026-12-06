@@ -3,8 +3,8 @@
 # bundles them with the app.
 #
 #   Linux x64  — BtbN FFmpeg-Builds (GPL)
-#   macOS      — evermeet.cx static builds (x86_64; run under Rosetta 2 on Apple
-#                Silicon). Override with FFMPEG_URL / FFPROBE_URL for native arm64.
+#   macOS      — Martin Riedl static builds (x86_64; they run under Rosetta 2 on
+#                Apple Silicon). Override with FFMPEG_URL / FFPROBE_URL for native arm64.
 #
 # GPL builds include libx264/libx265; distributing them obliges you to comply with
 # the GPL (ship the licence, offer the source). See README.
@@ -33,14 +33,16 @@ case "$(uname -s)" in
     [ -n "$lic" ] && cp "$lic" "$dest/FFMPEG-LICENSE.txt"
     ;;
   Darwin)
-    ff_url="${FFMPEG_URL:-https://evermeet.cx/ffmpeg/getrelease/zip}"
-    fp_url="${FFPROBE_URL:-https://evermeet.cx/ffmpeg/getrelease/ffprobe/zip}"
+    ff_url="${FFMPEG_URL:-https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/release/ffmpeg.zip}"
+    fp_url="${FFPROBE_URL:-https://ffmpeg.martin-riedl.de/redirect/latest/macos/amd64/release/ffprobe.zip}"
     for pair in "ffmpeg|$ff_url" "ffprobe|$fp_url"; do
       bin="${pair%%|*}"; url="${pair#*|}"
       echo "Downloading $url"
       curl -fL --retry 3 -o "$work/$bin.zip" "$url"
       unzip -o -q "$work/$bin.zip" -d "$work/$bin"
-      install -m 0755 "$work/$bin/$bin" "$dest/$bin"
+      src="$(find "$work/$bin" -type f -name "$bin" | head -n1)"
+      [ -n "$src" ] || { echo "$bin not found in archive" >&2; exit 1; }
+      install -m 0755 "$src" "$dest/$bin"
     done
     ;;
   *)

@@ -453,26 +453,33 @@ impl QueueService {
     }
 
     pub async fn cancel(&self, id: &str) -> AppResult<()> {
+        // Order matters. First cancel the job if it is still queued (a no-op otherwise);
+        // `mark_running` only starts queued jobs, so a job cancelled here never runs, even
+        // if the scheduler has already picked it. Only then look up the running token: the
+        // scheduler registers it *before* moving the job to running, so if the update above
+        // failed because the job is running, its token is guaranteed to be present now.
+        // (Checking the token first loses a cancel that lands between the two, and a token
+        // left over from a previous run must not be mistaken for the current one.)
+        if jobs::cancel_queued(&self.db, id).await? {
+            self.emit(id).await;
+        }
         let token = self.running.lock().unwrap().get(id).cloned();
         if let Some(t) = token {
             t.cancel();
-            return Ok(());
-        }
-        if jobs::cancel_queued(&self.db, id).await? {
-            self.emit(id).await;
         }
         Ok(())
     }
 
     pub async fn cancel_all(&self) -> AppResult<()> {
-        let tokens: Vec<CancellationToken> = self.running.lock().unwrap().values().cloned().collect();
-        for t in tokens {
-            t.cancel();
-        }
+        // Queued jobs first, then running tokens: same ordering argument as `cancel`.
         for j in jobs::list(&self.db).await? {
             if j.status == JobStatus::Queued && jobs::cancel_queued(&self.db, &j.id).await? {
                 self.emit(&j.id).await;
             }
+        }
+        let tokens: Vec<CancellationToken> = self.running.lock().unwrap().values().cloned().collect();
+        for t in tokens {
+            t.cancel();
         }
         Ok(())
     }
@@ -498,5 +505,34 @@ impl QueueService {
             self.sink.job_removed(&j.id);
         }
         Ok(removed.len())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::database::{connect_memory, jobs::tests::job};
+
+    #[tokio::test]
+    async fn cancel_with_stale_token_still_cancels_requeued_job() {
+        let db = connect_memory().await.unwrap();
+        let q = QueueService::new(
+            db.clone(),
+            Arc::new(RwLock::new(None)),
+            Arc::new(RwLock::new(EncoderCaps::default())),
+            Arc::new(NullSink),
+            std::env::temp_dir(),
+            1,
+            true, // paused: the scheduler must not pick the job up during the test
+        );
+        jobs::insert(&db, &job("a")).await.unwrap();
+        // The previous run's token is still registered (its task has not removed it yet)
+        // while a retry has already re-queued the job.
+        let stale = CancellationToken::new();
+        stale.cancel();
+        q.running.lock().unwrap().insert("a".into(), stale);
+
+        q.cancel("a").await.unwrap();
+        assert_eq!(jobs::get(&db, "a").await.unwrap().status, JobStatus::Cancelled);
     }
 }
