@@ -1,0 +1,46 @@
+[package]
+name = "markflowx"
+version = "0.1.0"
+description = "MarkFlowX — professional video watermarking and branding"
+authors = ["MarkFlowX"]
+edition = "2021"
+rust-version = "1.77"
+license = "MIT"
+
+[lib]
+# The `_lib` suffix avoids a name clash with the binary on Windows (cargo#8519).
+name = "markflowx_lib"
+# Desktop-only: `cdylib`/`staticlib` are only needed for Tauri mobile targets and
+# exceed the MinGW export-ordinal limit on Windows GNU builds.
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-log = "2"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["process", "sync", "time", "macros", "rt-multi-thread", "io-util", "fs"] }
+tokio-util = "0.7"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros", "derive", "json"] }
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde", "clock"] }
+base64 = "0.22"
+which = "8"
+futures = "0.3"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Bundled FFmpeg binaries are fetched per platform, not committed
+resources/ffmpeg/*
+!resources/ffmpeg/README.md
+
+# Test artifacts
+tests/fixtures/generated/
+coverage/
+
+# Logs & editors
+*.log
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.local
+.env
+.env.*
